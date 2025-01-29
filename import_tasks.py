@@ -11,29 +11,28 @@ from database import engine
 import os
 import sys
 
+
+script_dir = os.path.dirname(os.path.abspath(__file__))
+logs_dir = os.path.join(script_dir, 'logs')
+os.makedirs(logs_dir, exist_ok=True)
+
 # Настройка логирования
 logging.basicConfig(
-    filename='import_tasks.log',
+    filename=os.path.join(logs_dir, 'import_tasks.log'),
     level=logging.DEBUG,
     format='%(asctime)s - %(levelname)s - %(message)s'
 )
 logger = logging.getLogger(__name__)
 
-# Настройка сессии
 Session = sessionmaker(bind=engine)
-
-# Путь к Excel-файлу
 FILE_PATH = '/Users/maks/Desktop/backup/task.xlsx'
 
-# Состояние ранее обработанных задач
 processed_numbers = set()
 
 def is_row_complete(row, required_fields):
-    """Проверяет, что все обязательные поля заполнены."""
     return all(pd.notna(row[field]) for field in required_fields)
 
 def initialize_processed_numbers(session):
-    """Инициализирует множество уже обработанных номеров задач из базы данных."""
     try:
         existing_tasks = session.query(Task.number).all()
         processed_numbers.update([task.number for task in existing_tasks])
@@ -43,8 +42,6 @@ def initialize_processed_numbers(session):
         sys.exit(1)
 
 def import_tasks_from_excel(session, df):
-    """Импортирует задачи из DataFrame в базу данных. Возвращает количество новых задач."""
-    # Сопоставление названий столбцов Excel с полями модели Task
     column_mapping = {
         'Дата': 'date',
         '№': 'number',
@@ -56,22 +53,20 @@ def import_tasks_from_excel(session, df):
         'Телеграмм': 'telegram_username'
     }
 
-    # Переименование столбцов
+    #
     missing_columns = [col for col in column_mapping.keys() if col not in df.columns]
     if missing_columns:
         logger.error(f"Отсутствуют необходимые столбцы в Excel-файле: {missing_columns}")
-        return 0  # Нет новых задач
+        return 0  
 
     df.rename(columns=column_mapping, inplace=True)
     logger.debug(f"Столбцы после переименования: {df.columns.tolist()}")
 
-    # Просмотр первых нескольких строк для отладки
     logger.debug(f"Пример данных:\n{df.head()}")
 
-    # Удаление строк, где все элементы NaN
     df.dropna(how='all', inplace=True)
 
-    # Определение обязательных полей
+
     required_fields = [
         'date',
         'number',
@@ -83,50 +78,50 @@ def import_tasks_from_excel(session, df):
         'telegram_username'
     ]
 
-    new_tasks_count = 0  # Счётчик новых задач
+    new_tasks_count = 0  
 
     for index, row in df.iterrows():
-        excel_row_number = index + 2  # Учитывая заголовок
+        excel_row_number = index + 2  
 
-        # Проверка заполненности обязательных полей
+        
         if not is_row_complete(row, required_fields):
             logger.warning(f"Строка {excel_row_number} не полностью заполнена. Она будет пропущена.")
             continue
 
         number = row['number']
 
-        # Проверка, обработана ли уже эта задача
+        
         if number in processed_numbers:
             logger.info(f"Задача с номером '{number}' уже обработана. Строка {excel_row_number} пропущена.")
             continue
 
-        # Получаем пользователя по полю 'executor_full_name' (full_name в таблице users)
+        
         executor_full_name = row['executor_full_name']
         user = session.query(User).filter_by(full_name=executor_full_name).first()
         if not user:
             logger.warning(f"Пользователь с full_name '{executor_full_name}' не найден. Строка {excel_row_number} пропущена.")
             continue
 
-        # Обработка telegram_username задачи
+        
         task_telegram_username = row['telegram_username']
         if isinstance(task_telegram_username, str) and not task_telegram_username.startswith('@'):
             task_telegram_username = f"@{task_telegram_username}"
 
-        # Проверка уникальности номера задачи
+        
         existing_task = session.query(Task).filter_by(number=number).first()
         if existing_task:
             logger.info(f"Задача с номером '{number}' уже существует в базе данных. Строка {excel_row_number} пропущена.")
             processed_numbers.add(number)
             continue
 
-        # Получение статуса
+        
         status_name = row['status'].strip()
         status = session.query(Status).filter_by(name=status_name).first()
         if not status:
             logger.warning(f"Некорректный статус '{status_name}' в строке {excel_row_number}. Задача пропущена.")
             continue
 
-        # Создание объекта Task
+        
         try:
             task = Task(
                 date=row['date'],
@@ -162,7 +157,6 @@ def import_tasks_from_excel(session, df):
         return 0
 
 def monitor_excel_file(file_path, interval=60):
-    """Функция для постоянного мониторинга Excel-файла и импорта новых задач."""
     session = Session()
     try:
         initialize_processed_numbers(session)
@@ -179,7 +173,7 @@ def monitor_excel_file(file_path, interval=60):
                 df.columns = df.columns.str.strip()
                 logger.debug(f"Текущие столбцы в файле: {df.columns.tolist()}")
 
-                # Вызов функции импорта и получение количества новых задач
+                
                 new_tasks = import_tasks_from_excel(session, df)
 
                 if new_tasks == 0:
@@ -191,9 +185,9 @@ def monitor_excel_file(file_path, interval=60):
         except Exception as e:
             logger.error(f"Ошибка при мониторинге и импорте задач: {e}")
         finally:
-            pass  # Не закрываем сессию здесь
+            pass  
 
-        # Ожидание перед следующей проверкой
+        
         time.sleep(interval)
 
 if __name__ == "__main__":

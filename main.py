@@ -18,11 +18,24 @@ from models import Base
 from database import engine
 from dotenv import load_dotenv
 
+# Получение абсолютного пути к каталогу скрипта
+script_dir = os.path.dirname(os.path.abspath(__file__))
+
+# Путь к папке logs
+logs_dir = os.path.join(script_dir, 'logs')
+
+# Создание папки logs, если она не существует
+os.makedirs(logs_dir, exist_ok=True)
+
+# Удаление существующих обработчиков логов
+for handler in logging.root.handlers[:]:
+    logging.root.removeHandler(handler)
+
 # Настройка логирования
 logging.basicConfig(
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
     level=logging.INFO,
-    filename='bot.log',
+    filename=os.path.join(logs_dir, 'bot.log'),
     filemode='a'
 )
 logger = logging.getLogger(__name__)

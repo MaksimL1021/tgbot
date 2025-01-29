@@ -3,21 +3,24 @@ import time
 import logging
 import psycopg2
 import pandas as pd
-import openpyxl
-from openpyxl import load_workbook
+import xlwings as xw
 from urllib.parse import urlparse
 from dotenv import load_dotenv
 from datetime import datetime
 
+
+script_dir = os.path.dirname(os.path.abspath(__file__))
+logs_dir = os.path.join(script_dir, 'logs')
+os.makedirs(logs_dir, exist_ok=True)
+
 # Настройка логирования
 logging.basicConfig(
-    filename='db_to_excel_updater.log',
+    filename=os.path.join(logs_dir, 'db_to_excel_updater.log'),
     level=logging.DEBUG,
     format='%(asctime)s - %(levelname)s - %(message)s'
 )
 logger = logging.getLogger(__name__)
 
-# Загрузка переменных окружения
 load_dotenv()
 
 DATABASE_URL = os.environ.get('DATABASE_URL')
@@ -25,7 +28,6 @@ if not DATABASE_URL:
     logger.error("DATABASE_URL не установлена.")
     exit()
 
-# Разбор URL подключения
 url = urlparse(DATABASE_URL)
 db_params = {
     "host": url.hostname,
@@ -39,7 +41,7 @@ db_params = {
 excel_file = '/Users/maks/Desktop/backup/task.xlsx'
 sheet_name = 'мониторинг'
 
-# Изменён SQL-запрос: добавление комментария и удаление status_id_db
+
 query = """
 SELECT
     t.date AS "Дата",
@@ -57,23 +59,24 @@ LEFT JOIN statuses s ON t.status_id = s.id
 LEFT JOIN executor_responses er ON t.id = er.task_id
 """
 
-def get_existing_task_numbers(file_path: str, sheet_name: str) -> set:
-    """
-    Читает столбец '№' из Excel и возвращает набор уже существующих номеров задач.
-    """
-    if not os.path.exists(file_path):
-        logger.info(f"Файл {file_path} не существует. Будут добавлены все полученные задачи.")
-        return set()
+def get_existing_task_numbers(ws) -> set:
     try:
-        wb = load_workbook(file_path, data_only=True)
-        if sheet_name not in wb.sheetnames:
-            logger.info(f"Лист {sheet_name} не найден в файле. Будут добавлены все полученные задачи.")
-            return set()
-        ws = wb[sheet_name]
         existing_numbers = set()
-        for row in ws.iter_rows(min_row=2, min_col=2, max_col=2, values_only=True):
-            if row[0] is not None:
-                existing_numbers.add(int(row[0]))  # Сохраняем как целое число
+        last_row = ws.used_range.last_cell.row
+        if (last_row < 2):
+            return existing_numbers  
+
+        
+        column_b = ws.range(f'B2:B{last_row}').value
+        column_b = column_b if isinstance(column_b, list) else [column_b]
+
+        for cell in column_b:
+            if cell is not None:
+                try:
+                    existing_numbers.add(int(cell))
+                except ValueError:
+                    logger.warning(f"Некорректный номер задачи: {cell}")
+
         logger.debug(f"Найдены существующие номера задач: {existing_numbers}")
         return existing_numbers
     except Exception as e:
@@ -90,142 +93,90 @@ def find_first_empty_row(ws, col=2, start_row=2):
             return row
     return ws.max_row + 1
 
-def append_new_tasks(file_path: str, sheet_name: str, df_new: pd.DataFrame):
-    """
-    Добавляет новые задачи в Excel, не изменяя существующие данные и о��ормление.
-    Записывает данные в первую доступную пустую строку.
-    - Форматирует даты в формате "DD.MM.YYYY"
-    - Записывает номер задачи как целое число
-    - Удаляет символ '@' из телеграмм ника
-    - Добавляет комментарий из базы данных
-    """
+def initialize_excel(file_path: str, sheet_name: str, df_new: pd.DataFrame):
     try:
         if not os.path.exists(file_path):
-            # Создаём новый файл с заголовками и данными
-            wb = openpyxl.Workbook()
-            ws = wb.active
-            ws.title = sheet_name
-            logger.debug(f"Создание нового листа '{sheet_name}' с заголовками.")
-            # Запись заголовков
-            headers = list(df_new.columns)
-            ws.append(headers)
-            logger.debug(f"Записаны заголовки: {headers}")
-        else:
-            wb = load_workbook(file_path)
-            if sheet_name not in wb.sheetnames:
-                # Создаём лист с заголовками, если его нет
-                ws = wb.create_sheet(sheet_name)
-                logger.debug(f"Создание нового листа '{sheet_name}' с заголовками.")
-                headers = list(df_new.columns)
-                ws.append(headers)
-                logger.debug(f"Записаны заголовки: {headers}")
-            else:
-                ws = wb[sheet_name]
+            logger.error(f"Файл {file_path} не найден. Завершаем работу.")
+            exit()
+        app = xw.App(visible=False)
+        wb = app.books.open(file_path)
+        if sheet_name not in [sh.name for sh in wb.sheets]:
+            logger.error(f"Лист '{sheet_name}'  найден в книге. Завершаем работу.")
+            exit()
+
+        ws = wb.sheets[sheet_name]
+        used_range = ws.used_range
+
+        # Ниже проверка, нужна ли запись заголовков (если A1 пустая)
+        if used_range.rows.count == 1 and ws.range('A1').value is None:
+            ws.range('A1').value = list(df_new.columns)
+            logger.debug(f"Записаны заголовки: {list(df_new.columns)}")
+
+        logger.info("Excel инициализирован успешно (без создания нового файла и листа).")
+        return app, wb, ws
+    except Exception as e:
+        logger.error(f"Ошибка инициализации Excel: {e}")
+        exit()
+
+def append_new_tasks(ws, df_new: pd.DataFrame):
+    try:
         
-        # Находим первую пустую строку в столбце '№' (предполагается, что это столбец 2)
-        first_empty_row = find_first_empty_row(ws, col=2, start_row=2)
+        first_empty_row = ws.range('A' + str(ws.cells.last_cell.row)).end('up').row + 1
         logger.debug(f"Первая пустая строка для записи: {first_empty_row}")
 
-        # Преобразуем DataFrame в список списков для добавления
-        for index, row in df_new.iterrows():
-            try:
-                # Убираем '@' из телеграмм ника
-                telegram_username = str(row['Телеграмм']).lstrip('@').strip() if pd.notnull(row['Телеграмм']) else ""
-                
-                # Преобразуем номера задач в целые числа
-                task_number = int(row['№']) if not pd.isnull(row['№']) else None
-                
-                # Форматируем даты в "DD.MM.YYYY" если они существуют
-                date_created = row['Дата']
-                completion_date = row['Дата завершения задачи']
-                
-                if pd.notnull(date_created):
-                    if isinstance(date_created, (datetime, pd.Timestamp)):
-                        date_created = date_created.strftime('%d.%m.%Y')
-                    else:
-                        date_created = str(date_created)
-                else:
-                    date_created = ""
-                
-                if pd.notnull(completion_date):
-                    if isinstance(completion_date, (datetime, pd.Timestamp)):
-                        completion_date = completion_date.strftime('%d.%m.%Y')
-                    else:
-                        completion_date = str(completion_date)
-                else:
-                    completion_date = ""
-                
-                # Создаём список значений без 'status_id_db' и добавлением 'Комментарий'
-                row_values = [
-                    date_created,
-                    task_number,
-                    row['Задание'],
-                    row['Исполнитель'],
-                    row['Инициатор'],
-                    completion_date,
-                    row['Статус задач'],
-                    row['Комментарий'],  # Добавлено
-                    telegram_username
-                ]
-                
-                # Записываем значения в ячейки
-                for col_idx, value in enumerate(row_values, start=1):
-                    cell = ws.cell(row=first_empty_row, column=col_idx, value=value)
-                    
-                    # Применяем форматирование для даты
-                    if col_idx in [1, 6]:  # 'Дата' и 'Дата завершения задачи'
-                        cell.number_format = 'DD.MM.YYYY'
-                    
-                    # Устанавливаем тип для '№' как число
-                    if col_idx == 2:
-                        cell.number_format = '0'
-                
-                logger.debug(f"Добавлена задача в строку {first_empty_row}: {row_values}")
-                first_empty_row += 1  # Переходим к следующей строке
-            except Exception as row_e:
-                logger.error(f"Ошибка при обработке строки {index}: {row_e}")
         
-        wb.save(file_path)
-        logger.info(f"Добавлено {len(df_new)} новых задач в файл '{file_path}' на лист '{sheet_name}'.")
+        data_to_add = []
+        for index, row in df_new.iterrows():
+            telegram_username = str(row['Телеграмм']).lstrip('@').strip() if pd.notnull(row['Телеграмм']) else ""
+            task_number = int(row['№']) if not pd.isnull(row['№']) else None
+            date_created = row['Дата'].strftime('%d.%m.%Y') if pd.notnull(row['Дата']) else ""
+            completion_date = row['Дата завершения задачи'].strftime('%d.%м.%Y') if pd.notnull(row['Дата завершения задачи']) else ""
+            row_values = [
+                date_created,
+                task_number,
+                row['Задание'],
+                row['Исполнитель'],
+                row['Инициатор'],
+                completion_date,
+                row['Статус задач'],
+                row['Комментарий'],
+                telegram_username
+            ]
+            data_to_add.append(row_values)
+            logger.debug(f"Добавлена задача: {row_values}")
+        
+        ws.range(f'A{first_empty_row}').value = data_to_add
+        logger.info(f"Добавлено {len(df_new)} новых задач.")
     except Exception as e:
-        logger.error(f"Ошибка при добавлении задач в Excel: {e}")
+        logger.error(f"Ошибка при добавлении задач в Excel с использованием xlwings: {e}")
 
-def update_task_status_in_excel(file_path: str, sheet_name: str, df_db: pd.DataFrame):
+def update_task_status_in_excel(ws, df_db: pd.DataFrame):
     """
-    Обновляет столбец 'Статус задач' в Excel на основе данных из базы данных.
-    Теперь без использования 'status_id_db'.
+    Обновляет столбец 'Статус задач' в Excel только для уже существующих задач.
     """
     try:
-        # if 'status_id_db' not in df_db.columns:
-        #     logger.error("'status_id_db' отсутствует в данных из БД.")
-        #     return
-
-        if not os.path.exists(file_path):
-            logger.info(f"Файл {file_path} не найден. Пропускаем обновление статусов.")
-            return
-
-        # Загрузка текущих данных из Excel
-        wb = load_workbook(file_path)
-        if sheet_name not in wb.sheetnames:
-            logger.error(f"Лист '{sheet_name}' не найден в файле {file_path}. Пропускаем обновление статусов.")
-            return
-        ws = wb[sheet_name]
-
-        # Поскольку 'status_id_db' удалён, можно обновлять статусы напрямую из 'Статус задач'
-        # Например, если требуется другая логика обновления, её можно реализовать здесь
-
-        # Пример: без изменения статусов, так как нет данных для обновления
-        logger.info("Обновление статусов не требуется без 'status_id_db'.")
-
-        wb.save(file_path)
+        existing_numbers = get_existing_task_numbers(ws)
+        
+        column_b = ws.range('B2:B' + str(ws.range('B' + str(ws.cells.last_cell.row)).end('up').row)).value
+        if not isinstance(column_b, list):
+            column_b = [column_b]
+        
+        for _, row in df_db.iterrows():
+            task_number = row['№']
+            if pd.notnull(task_number) and int(task_number) in existing_numbers:
+                try:
+                    row_index = column_b.index(int(task_number)) + 2  
+                    ws.range(f'G{row_index}').value = row['Статус задач']
+                    logger.debug(f"Обновлен статус задачи №{task_number}.")
+                except ValueError:
+                    logger.warning(f"Задача №{task_number} не найдена в Excel.")
         logger.info("Обновление статусов завершено.")
-    
     except Exception as e:
-        logger.error(f"Ошибка при обновлении статусов задач в Excel: {e}")
+        logger.error(f"Ошибка при обновлении статусов задач: {e}")
 
-def load_data_to_excel():
+def load_data_to_excel(app, wb, ws):
     """
-    Читает данные из БД и записывает в Excel, добавляя только новые задачи и обновляя статусы существующих.
+    Загружает данные из БД и добавляет/обновляет их в существующем файле Excel.
     """
     try:
         with psycopg2.connect(**db_params) as conn:
@@ -239,31 +190,51 @@ def load_data_to_excel():
         logger.info("Нет данных для записи в Excel.")
         return
 
-    # Получаем существующие номера задач из Excel
-    existing_numbers = get_existing_task_numbers(excel_file, sheet_name)
+    existing_numbers = get_existing_task_numbers(ws)
 
-    # Приводим '№' к целочисленному типу для корректного сравнения
     df['№'] = pd.to_numeric(df['№'], errors='coerce').astype('Int64')
 
-    # Фильтруем только новые задачи
+    
     df_new = df[~df['№'].isin(existing_numbers)]
-    if df_new.empty:
-        logger.info("Нет новых задач для добавления.")
+    if not df_new.empty:
+        df_new = df_new.sort_values(by='№')  
+        append_new_tasks(ws, df_new)
     else:
-        logger.debug(f"Найдено {len(df_new)} новых задач для добавления.")
-        # Добавляем новые задачи в Excel
-        append_new_tasks(excel_file, sheet_name, df_new)
+        logger.info("Нет новых задач для добавления.")
 
-    # Обновляем статусы задач в Excel
-    update_task_status_in_excel(excel_file, sheet_name, df)
+    
+    update_task_status_in_excel(ws, df)
 
 def main():
     logger.info("Запуск скрипта db_to_excel_updater.")
-    while True:
-        logger.info("Начало обновления Excel файла.")
-        load_data_to_excel()
-        logger.info("Обновление Excel файла завершено. Ожидание 63 секунд.")
-        time.sleep(63)
+    with psycopg2.connect(**db_params) as conn:
+        df = pd.read_sql(query, conn)
+        logger.debug(f"Прочитано {len(df)} записей из БД.")
+    
+    if df.empty:
+        logger.info("Нет данных для записи в Excel.")
+        return
+
+    df['№'] = pd.to_numeric(df['№'], errors='coerce').astype('Int64')
+
+    
+    df_new = df[~df['№'].isnull()]
+
+    app, wb, ws = initialize_excel(excel_file, sheet_name, df_new)
+    try:
+        while True:
+            logger.info("Начало обновления Excel файла.")
+            load_data_to_excel(app, wb, ws)
+            logger.info("Обновление Excel файла завершено. Ожидание 63 секунд.")
+            time.sleep(63)
+    except KeyboardInterrupt:
+        logger.info("Получен сигнал завершения. Закрытие Excel.")
+    finally:
+        wb.save()
+        wb.close()
+        app.quit()
+
+        logger.info("Excel закрыт и приложение завершено.")
 
 if __name__ == '__main__':
     main()
