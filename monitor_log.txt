@@ -1,0 +1,20 @@
+2025-01-30 15:11:02: Monitor script started
+2025-01-30 15:11:02: Icon found at icon.ico
+2025-01-30 15:11:02: Started test_main.py
+2025-01-30 15:11:02: Started test_import.py
+2025-01-30 15:11:02: Started test_updater.py
+2025-01-30 15:11:02: All scripts started
+2025-01-30 15:13:23: Exit requested
+2025-01-30 15:13:54: Monitor script started
+2025-01-30 15:13:54: Icon found at icon.ico
+2025-01-30 15:13:54: Started main.py
+2025-01-30 15:13:54: Started import_tasks.py
+2025-01-30 15:13:54: Started db_to_excel_updater.py
+2025-01-30 15:13:54: All scripts started
+2025-01-30 15:14:56: Exit requested
+2025-01-30 15:15:09: Monitor script started
+2025-01-30 15:15:09: Icon found at icon.ico
+2025-01-30 15:15:09: Started main.py
+2025-01-30 15:15:09: Started import_tasks.py
+2025-01-30 15:15:09: Started db_to_excel_updater.py
+2025-01-30 15:15:09: All scripts started

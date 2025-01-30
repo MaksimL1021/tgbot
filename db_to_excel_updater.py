@@ -19,7 +19,6 @@ logging.basicConfig(
     encoding='utf-8'
 )
 logger = logging.getLogger(__name__)
-
 # Загрузка переменных окружения
 load_dotenv()
 DATABASE_URL = os.environ.get('DATABASE_URL')
@@ -38,7 +37,7 @@ db_params = {
 }
 
 # Параметры Excel
-excel_file = r'C:\Users\user\Desktop\task.xlsx'  # Сырая строка для пути
+excel_file = r'C:/Users/a.dashkevich/Desktop/task.xlsx'
 sheet_name = 'мониторинг'
 
 # SQL-запрос

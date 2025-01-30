@@ -36,7 +36,8 @@ logging.basicConfig(
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
     level=logging.INFO,
     filename=os.path.join(logs_dir, 'bot.log'),
-    filemode='a'
+    filemode='a',
+    encoding='utf-8'
 )
 logger = logging.getLogger(__name__)
 

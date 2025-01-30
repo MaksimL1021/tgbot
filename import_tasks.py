@@ -27,7 +27,7 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 Session = sessionmaker(bind=engine)
-FILE_PATH = 'C:/Users/user/Desktop/task.xlsx'
+FILE_PATH = 'C:/Users/a.dashkevich/Desktop/task.xlsx'
 sheet_name = 'исходные задачи'
 
 processed_numbers = set()
