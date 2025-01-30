@@ -1,4 +1,5 @@
 # import_tasks.py
+from idlelib.iomenu import encoding
 
 import pandas as pd
 import time
@@ -20,12 +21,14 @@ os.makedirs(logs_dir, exist_ok=True)
 logging.basicConfig(
     filename=os.path.join(logs_dir, 'import_tasks.log'),
     level=logging.DEBUG,
-    format='%(asctime)s - %(levelname)s - %(message)s'
+    format='%(asctime)s - %(levelname)s - %(message)s',
+    encoding='utf-8'
 )
 logger = logging.getLogger(__name__)
 
 Session = sessionmaker(bind=engine)
-FILE_PATH = '/Users/maks/Desktop/backup/task.xlsx'
+FILE_PATH = 'C:/Users/user/Desktop/task.xlsx'
+sheet_name = 'исходные задачи'
 
 processed_numbers = set()
 
