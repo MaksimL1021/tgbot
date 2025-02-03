@@ -19,6 +19,7 @@ logging.basicConfig(
     encoding='utf-8'
 )
 logger = logging.getLogger(__name__)
+
 # Загрузка переменных окружения
 load_dotenv()
 DATABASE_URL = os.environ.get('DATABASE_URL')
@@ -37,7 +38,7 @@ db_params = {
 }
 
 # Параметры Excel
-excel_file = r'C:/Users/a.dashkevich/Desktop/task.xlsx'
+excel_file = r'C:/Users/a.dashkevich.AK/Desktop/task.xlsx'
 sheet_name = 'мониторинг'
 
 # SQL-запрос
@@ -142,8 +143,8 @@ def append_new_tasks(ws, df_new: pd.DataFrame):
         logger.error(f"Ошибка добавления задач: {e}")
         raise
 
-def update_task_status_in_excel(ws, df_db: pd.DataFrame):
-    """Обновляет статусы задач и комментарии в Excel."""
+def update_task_details_in_excel(ws, df_db: pd.DataFrame):
+    """Обновляет статусы, задания и комментарии задач в Excel."""
     try:
         existing_numbers = get_existing_task_numbers(ws)
 
@@ -155,39 +156,45 @@ def update_task_status_in_excel(ws, df_db: pd.DataFrame):
             if pd.notnull(task_number) and int(task_number) in existing_numbers:
                 try:
                     row_index = column_b.index(int(task_number)) + 2
+                    # Обновляем статус
                     ws.range(f'G{row_index}').value = row['Статус задач']
+                    # Обновляем задание
+                    ws.range(f'C{row_index}').value = row['Задание']
                     # Обновляем комментарий
                     comment = str(row['Комментарий']) if pd.notnull(row['Комментарий']) else ""
-                    ws.range(f'H{row_index}').value = comment  # Изменено с I на H
-                    logger.debug(f"Обновлен статус и комментарий задачи №{task_number}")
+                    ws.range(f'H{row_index}').value = comment
+                    logger.debug(f"Обновлены статус, задание и комментарий задачи №{task_number}")
                 except ValueError:
                     logger.warning(f"Задача №{task_number} не найдена")
-        logger.info("Статусы и комментарии обновлены")
+        logger.info("Статусы, задания и комментарии обновлены")
     except Exception as e:
-        logger.error(f"Ошибка обновления статусов и комментариев: {e}")
+        logger.error(f"Ошибка обновления статусов, заданий и комментариев: {e}")
         raise
-
-
-def check_excel_not_open(file_path: str) -> bool:
-    """Проверяет существование файла Excel."""
-    if not os.path.exists(file_path):
-        logger.error("Файл Excel не найден.")
-        return False
-    return True
 
 
 def process_excel_update(app=None, wb=None):
     """Основная функция обработки обновления Excel."""
     try:
-        if not check_excel_not_open(excel_file):
-            return False, None, None
+        excel_file_is_open = False
+        if app:
+            for book in app.books:
+                if book.name == os.path.basename(excel_file):
+                    wb = book
+                    excel_file_is_open = True
+                    break
 
-        # Создаем новый экземпляр Excel только если его нет
+        if not excel_file_is_open:
+            if not check_excel_not_open(excel_file):
+                return False, None, None
+
+        # Создаем новый экземпляр Excel только если его нет или файл не открыт
         if app is None or wb is None:
             try:
                 app = xw.App(visible=True)  # Делаем Excel видимым
-                wb = app.books.open(excel_file)
-                logger.info("Создан новый экземпляр Excel")
+                # Проверяем, открыт ли уже task.xlsx
+                if not excel_file_is_open:
+                    wb = app.books.open(excel_file)
+                logger.info("Создан новый экземпляр Excel или использован существующий")
             except Exception as e:
                 logger.error(f"Ошибка при создании Excel: {e}")
                 return False, None, None
@@ -211,8 +218,8 @@ def process_excel_update(app=None, wb=None):
         if not df_new.empty:
             append_new_tasks(ws, df_new)
 
-        # Обновление статусов
-        update_task_status_in_excel(ws, df)
+        # Обновление статусов, заданий и комментариев
+        update_task_details_in_excel(ws, df)
 
         wb.save()
         return True, app, wb
@@ -227,6 +234,7 @@ def process_excel_update(app=None, wb=None):
         return False, None, None
 
 
+
 def is_excel_healthy(app, wb):
     """Проверяет работоспособность Excel."""
     try:
@@ -239,6 +247,7 @@ def is_excel_healthy(app, wb):
 
 
 def main():
+    """Главная функция."""
     logger.info("Скрипт запущен")
     app = None
     wb = None

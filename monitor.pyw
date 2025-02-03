@@ -61,6 +61,7 @@ scripts = [
     "main.py",
     "import_tasks.py",
     "db_to_excel_updater.py"
+    #"users.py"
 ]
 
 for script in scripts:

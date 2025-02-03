@@ -18,3 +18,133 @@
 2025-01-30 15:15:09: Started import_tasks.py
 2025-01-30 15:15:09: Started db_to_excel_updater.py
 2025-01-30 15:15:09: All scripts started
+2025-02-03 14:17:30: Monitor script started
+2025-02-03 14:17:31: Icon found at icon.ico
+2025-02-03 14:17:31: Started main.py
+2025-02-03 14:17:31: Started import_tasks.py
+2025-02-03 14:17:31: Started db_to_excel_updater.py
+2025-02-03 14:17:31: All scripts started
+2025-02-03 14:20:46: Exit requested
+2025-02-03 14:20:56: Monitor script started
+2025-02-03 14:20:56: Icon found at icon.ico
+2025-02-03 14:20:56: Started main.py
+2025-02-03 14:20:56: Started import_tasks.py
+2025-02-03 14:20:56: Started db_to_excel_updater.py
+2025-02-03 14:20:56: All scripts started
+2025-02-03 14:21:40: Exit requested
+2025-02-03 14:22:16: Monitor script started
+2025-02-03 14:22:16: Icon found at icon.ico
+2025-02-03 14:22:16: Started main.py
+2025-02-03 14:22:16: Started import_tasks.py
+2025-02-03 14:22:16: Started db_to_excel_updater.py
+2025-02-03 14:22:16: All scripts started
+2025-02-03 14:23:47: Exit requested
+2025-02-03 14:23:54: Monitor script started
+2025-02-03 14:23:54: Icon found at icon.ico
+2025-02-03 14:23:54: Started main.py
+2025-02-03 14:23:54: Started import_tasks.py
+2025-02-03 14:23:54: Started db_to_excel_updater.py
+2025-02-03 14:23:54: All scripts started
+2025-02-03 14:24:33: Exit requested
+2025-02-03 14:29:18: Monitor script started
+2025-02-03 14:29:18: Icon found at icon.ico
+2025-02-03 14:29:18: Started main.py
+2025-02-03 14:29:18: Started import_tasks.py
+2025-02-03 14:29:18: Started db_to_excel_updater.py
+2025-02-03 14:29:18: All scripts started
+2025-02-03 14:33:51: Exit requested
+2025-02-03 14:35:57: Monitor script started
+2025-02-03 14:35:57: Icon found at icon.ico
+2025-02-03 14:35:57: Started main.py
+2025-02-03 14:35:57: Started import_tasks.py
+2025-02-03 14:35:57: Started db_to_excel_updater.py
+2025-02-03 14:35:57: All scripts started
+2025-02-03 14:38:23: Monitor script started
+2025-02-03 14:38:23: Icon found at icon.ico
+2025-02-03 14:38:23: Started main.py
+2025-02-03 14:38:23: Started import_tasks.py
+2025-02-03 14:38:23: Started db_to_excel_updater.py
+2025-02-03 14:38:23: All scripts started
+2025-02-03 14:41:11: Exit requested
+2025-02-03 14:41:25: Monitor script started
+2025-02-03 14:41:25: Icon found at icon.ico
+2025-02-03 14:41:25: Started main.py
+2025-02-03 14:41:25: Started import_tasks.py
+2025-02-03 14:41:25: Started db_to_excel_updater.py
+2025-02-03 14:41:25: All scripts started
+2025-02-03 14:47:10: Exit requested
+2025-02-03 14:49:26: Monitor script started
+2025-02-03 14:49:27: Icon found at icon.ico
+2025-02-03 14:49:27: Started main.py
+2025-02-03 14:49:27: Started import_tasks.py
+2025-02-03 14:49:27: Started db_to_excel_updater.py
+2025-02-03 14:49:27: All scripts started
+2025-02-03 15:02:36: Exit requested
+2025-02-03 15:03:02: Monitor script started
+2025-02-03 15:03:02: Icon found at icon.ico
+2025-02-03 15:03:02: Started main.py
+2025-02-03 15:03:02: Started import_tasks.py
+2025-02-03 15:03:02: Started db_to_excel_updater.py
+2025-02-03 15:03:02: All scripts started
+2025-02-03 15:04:56: Exit requested
+2025-02-03 15:16:18: Monitor script started
+2025-02-03 15:16:18: Icon found at icon.ico
+2025-02-03 15:16:18: Started main.py
+2025-02-03 15:16:18: Started import_tasks.py
+2025-02-03 15:16:18: Started db_to_excel_updater.py
+2025-02-03 15:16:18: All scripts started
+2025-02-03 15:18:27: Exit requested
+2025-02-03 15:28:09: Monitor script started
+2025-02-03 15:28:09: Icon found at icon.ico
+2025-02-03 15:28:10: Started main.py
+2025-02-03 15:28:10: Started import_tasks.py
+2025-02-03 15:28:10: Started db_to_excel_updater.py
+2025-02-03 15:28:10: All scripts started
+2025-02-03 15:28:48: Exit requested
+2025-02-03 15:30:40: Monitor script started
+2025-02-03 15:30:40: Icon found at icon.ico
+2025-02-03 15:30:40: Started main.py
+2025-02-03 15:30:40: Started import_tasks.py
+2025-02-03 15:30:40: Started db_to_excel_updater.py
+2025-02-03 15:30:40: All scripts started
+2025-02-03 15:31:34: Exit requested
+2025-02-03 15:31:45: Monitor script started
+2025-02-03 15:31:45: Icon found at icon.ico
+2025-02-03 15:31:45: Started main.py
+2025-02-03 15:31:45: Started import_tasks.py
+2025-02-03 15:31:45: Started db_to_excel_updater.py
+2025-02-03 15:31:45: All scripts started
+2025-02-03 16:13:29: Exit requested
+2025-02-03 16:13:51: Monitor script started
+2025-02-03 16:13:51: Icon found at icon.ico
+2025-02-03 16:13:51: Started main.py
+2025-02-03 16:13:51: Started import_tasks.py
+2025-02-03 16:13:51: Started db_to_excel_updater.py
+2025-02-03 16:13:51: All scripts started
+2025-02-03 16:21:21: Exit requested
+2025-02-03 16:21:47: Monitor script started
+2025-02-03 16:21:47: Icon found at icon.ico
+2025-02-03 16:21:47: Started main.py
+2025-02-03 16:21:47: Started import_tasks.py
+2025-02-03 16:21:47: Started db_to_excel_updater.pyusers.py
+2025-02-03 16:21:47: All scripts started
+2025-02-03 16:29:15: Exit requested
+2025-02-03 16:29:43: Monitor script started
+2025-02-03 16:29:43: Icon found at icon.ico
+2025-02-03 16:29:43: Started main.py
+2025-02-03 16:29:43: Started import_tasks.py
+2025-02-03 16:29:43: Started db_to_excel_updater.py
+2025-02-03 16:29:43: All scripts started
+2025-02-03 17:14:54: Monitor script started
+2025-02-03 17:14:54: Icon found at icon.ico
+2025-02-03 17:14:54: Started main.py
+2025-02-03 17:14:54: Started import_tasks.py
+2025-02-03 17:14:54: Started db_to_excel_updater.py
+2025-02-03 17:14:54: All scripts started
+2025-02-03 17:22:38: Exit requested
+2025-02-03 17:24:26: Monitor script started
+2025-02-03 17:24:26: Icon found at icon.ico
+2025-02-03 17:24:26: Started main.py
+2025-02-03 17:24:26: Started import_tasks.py
+2025-02-03 17:24:26: Started db_to_excel_updater.py
+2025-02-03 17:24:26: All scripts started
